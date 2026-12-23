@@ -1,44 +1,144 @@
+
 <template>
   <div class="min-h-screen bg-gray-100 py-10">
     <div class="max-w-4xl mx-auto bg-white p-8 rounded-xl shadow">
-      <h1 class="text-3xl font-bold text-center mb-6">Book Your Vehicle</h1>
+      <h1 class="text-3xl font-bold text-center mb-6">
+        Book Your Vehicle
+      </h1>
+
       <div v-if="!vehicleId" class="text-center">
         <h2 class="text-xl font-bold mb-4">No Vehicle Selected</h2>
-        <button @click="goToVehicles" class="bg-black text-white px-5 py-2 rounded">Browse Vehicles</button>
+        <button
+          @click="goToVehicles"
+          class="bg-black text-white px-5 py-2 rounded"
+        >
+          Browse Vehicles
+        </button>
       </div>
+
       <div v-else>
-        <img :src="carImage" class="w-full h-60 object-cover mb-4 rounded" alt="Vehicle" />
+        <img
+          :src="carImage"
+          class="w-full h-60 object-cover mb-4 rounded"
+          alt="Vehicle"
+        />
+
         <h2 class="text-2xl font-bold mb-2">{{ carName }}</h2>
         <p class="mb-4">₹{{ carPrice }}/day</p>
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Pickup Date</label>
-            <input v-model="pickupDate" type="date" class="border p-3 rounded-lg w-full" />
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+              Pickup Date
+            </label>
+            <input
+              v-model="pickupDate"
+              type="date"
+              class="border p-3 rounded-lg w-full"
+            />
           </div>
+
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Pickup Time</label>
-            <input v-model="pickupTime" type="time" class="border p-3 rounded-lg w-full" />
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+              Pickup Time
+            </label>
+
+            <div class="flex gap-2">
+              <select
+                v-model="pickupHour"
+                class="border p-3 rounded-lg w-full"
+              >
+                <option v-for="hour in hours" :key="hour" :value="hour">
+                  {{ hour }}
+                </option>
+              </select>
+
+              <select
+                v-model="pickupMinute"
+                class="border p-3 rounded-lg w-full"
+              >
+                <option v-for="minute in minutes" :key="minute" :value="minute">
+                  {{ minute }}
+                </option>
+              </select>
+
+              <select
+                v-model="pickupPeriod"
+                class="border p-3 rounded-lg"
+              >
+                <option value="AM">AM</option>
+                <option value="PM">PM</option>
+              </select>
+            </div>
           </div>
         </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Return Date</label>
-            <input v-model="returnDate" type="date" class="border p-3 rounded-lg w-full" />
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+              Return Date
+            </label>
+            <input
+              v-model="returnDate"
+              type="date"
+              class="border p-3 rounded-lg w-full"
+            />
           </div>
+
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Return Time</label>
-            <input v-model="returnTime" type="time" class="border p-3 rounded-lg w-full" />
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+              Return Time
+            </label>
+
+            <div class="flex gap-2">
+              <select
+                v-model="returnHour"
+                class="border p-3 rounded-lg w-full"
+              >
+                <option v-for="hour in hours" :key="hour" :value="hour">
+                  {{ hour }}
+                </option>
+              </select>
+
+              <select
+                v-model="returnMinute"
+                class="border p-3 rounded-lg w-full"
+              >
+                <option v-for="minute in minutes" :key="minute" :value="minute">
+                  {{ minute }}
+                </option>
+              </select>
+
+              <select
+                v-model="returnPeriod"
+                class="border p-3 rounded-lg"
+              >
+                <option value="AM">AM</option>
+                <option value="PM">PM</option>
+              </select>
+            </div>
           </div>
         </div>
-        <input v-model="location" placeholder="Pickup Location" class="w-full border p-3 rounded-lg mb-6" />
+
+        <input
+          v-model="location"
+          placeholder="Pickup Location"
+          class="w-full border p-3 rounded-lg mb-6"
+        />
+
         <div class="bg-blue-50 p-4 rounded-lg mb-6">
           <p class="font-bold">Rental Days: {{ days }}</p>
-          <p class="text-2xl font-bold text-blue-600">Total: ₹{{ totalPrice }}</p>
+          <p class="text-2xl font-bold text-blue-600">
+            Total: ₹{{ totalPrice }}
+          </p>
         </div>
-        <button @click="confirmBooking" class="bg-blue-600 hover:bg-blue-700 text-white w-full py-2 rounded">
-  Confirm & proceed to payment
-</button>
-         
+
+        <button
+          @click="confirmBooking"
+          class="bg-blue-600 hover:bg-blue-700 text-white w-full py-2 rounded"
+        >
+          Confirm & proceed to payment
+        </button>
       </div>
     </div>
   </div>
@@ -62,15 +162,53 @@ const carPrice = Number(route.query.price) || 0
 const carImage = route.query.image || "https://via.placeholder.com/400x300"
 
 const pickupDate = ref("")
-const pickupTime = ref("")
 const returnDate = ref("")
-const returnTime = ref("")
 const location = ref("")
+
+// Time selection in AM/PM format
+const hours = Array.from({ length: 12 }, (_, i) =>
+  String(i + 1).padStart(2, '0')
+)
+
+const minutes = Array.from({ length: 60 }, (_, i) =>
+  String(i).padStart(2, '0')
+)
+
+const pickupHour = ref("09")
+const pickupMinute = ref("00")
+const pickupPeriod = ref("AM")
+
+const returnHour = ref("06")
+const returnMinute = ref("00")
+const returnPeriod = ref("PM")
+
+// Convert AM/PM time into 24-hour HH:mm format for backend
+const convertTo24Hour = (hour, minute, period) => {
+  let h = Number(hour)
+
+  if (period === "AM") {
+    if (h === 12) h = 0
+  } else {
+    if (h !== 12) h += 12
+  }
+
+  return `${String(h).padStart(2, '0')}:${minute}`
+}
+
+const pickupTime = computed(() =>
+  convertTo24Hour(pickupHour.value, pickupMinute.value, pickupPeriod.value)
+)
+
+const returnTime = computed(() =>
+  convertTo24Hour(returnHour.value, returnMinute.value, returnPeriod.value)
+)
 
 const days = computed(() => {
   if (!pickupDate.value || !returnDate.value) return 0
+
   const start = new Date(pickupDate.value)
   const end = new Date(returnDate.value)
+
   return Math.ceil((end - start) / (1000 * 60 * 60 * 24))
 })
 
@@ -84,13 +222,26 @@ const confirmBooking = async () => {
     router.push('/login')
     return
   }
+
   if (!vehicleId) {
-    toastStore.showToast('No vehicle selected. Please browse vehicles first.', 'error')
+    toastStore.showToast(
+      'No vehicle selected. Please browse vehicles first.',
+      'error'
+    )
     router.push('/vehicles')
     return
   }
-  if (!pickupDate.value || !pickupTime.value || !returnDate.value || !returnTime.value || !location.value || days.value <= 0) {
-    toastStore.showToast('Fill valid dates, times and location', 'error')
+
+  if (
+    !pickupDate.value ||
+    !returnDate.value ||
+    !location.value ||
+    days.value <= 0
+  ) {
+    toastStore.showToast(
+      'Fill valid dates, times and location',
+      'error'
+    )
     return
   }
 
@@ -107,16 +258,24 @@ const confirmBooking = async () => {
     location: location.value,
     totalPrice: totalPrice.value
   }
+
   console.log('Sending booking payload:', payload)
 
   try {
-    const res = await axios.post(import.meta.env.VITE_API_URL + '/api/bookings', payload, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('token')}`
+    const res = await axios.post(
+      import.meta.env.VITE_API_URL + '/api/bookings',
+      payload,
+      {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('token')}`
+        }
       }
-    })
+    )
+
     console.log('Booking response:', res.data)
+
     toastStore.showToast('Booking confirmed!', 'success')
+
     router.push({
       path: "/payment",
       query: {
@@ -126,10 +285,20 @@ const confirmBooking = async () => {
         totalPrice: totalPrice.value
       }
     })
+
   } catch (error) {
-    console.error('Booking error:', error.response?.data || error.message)
-    const msg = error.response?.data?.message || error.response?.data?.error || 'Booking failed'
+    console.error(
+      'Booking error:',
+      error.response?.data || error.message
+    )
+
+    const msg =
+      error.response?.data?.message ||
+      error.response?.data?.error ||
+      'Booking failed'
+
     toastStore.showToast(msg, 'error')
+
     if (msg === 'Invalid token.' || msg.includes('token')) {
       authStore.logout()
       router.push('/login')
