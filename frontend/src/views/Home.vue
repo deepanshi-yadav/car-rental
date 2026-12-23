@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+  <div class="min-h-screen bg-gradient-to-br from-gray-50 to-indigo-100">
     <div class="container mx-auto px-4 py-20 text-center">
       <h1 class="text-5xl md:text-6xl font-bold text-gray-900 mb-6">
         Rent Your Dream Car

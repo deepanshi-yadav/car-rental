@@ -18,17 +18,20 @@ const router = createRouter({
     {
       path: '/vehicles',
       name: 'vehicles',
-      component: Vehicles
+      component: Vehicles,
+      meta: { requiresAuth: true }
     },
     {
       path: '/bookings',
       name: 'bookings',
-      component: Bookings
+      component: Bookings,
+      meta: { requiresAuth: true }
     },
     {
       path: '/myvehicle',
       name: 'myvehicle',
-      component: MyVehicle
+      component: MyVehicle,
+      meta: { requiresAuth: true }
     },
     {
       path: '/login',
@@ -43,24 +46,38 @@ const router = createRouter({
     {
       path: '/payment',
       name: 'payment',
-      component: Payment
+      component: Payment,
+      meta: { requiresAuth: true }
     },
     {
       path: '/admin',
       name: 'admin',
-      component: () => import('../views/AdminDashboard.vue')
+      component: () => import('../views/AdminDashboard.vue'),
+      meta: { requiresAuth: true }
     },
     {
       path: '/admin/vehicles',
       name: 'adminVehicles',
-      component: () => import('../views/AdminVehicles.vue')
+      component: () => import('../views/AdminVehicles.vue'),
+      meta: { requiresAuth: true }
     },
     {
       path: '/admin/bookings',
       name: 'adminBookings',
-      component: () => import('../views/AdminBookings.vue')
+      component: () => import('../views/AdminBookings.vue'),
+      meta: { requiresAuth: true }
     }
   ]
+})
+
+router.beforeEach((to, from, next) => {
+  const token = localStorage.getItem('token')
+  const isLoggedIn = !!token
+  if (to.meta.requiresAuth && !isLoggedIn) {
+    next('/login')
+  } else {
+    next()
+  }
 })
 
 export default router

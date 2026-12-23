@@ -9,7 +9,7 @@
           Secure payment for {{ carName }}
         </p>
       </div>
-      
+
       <div class="max-w-md mx-auto bg-white rounded-2xl shadow-2xl p-8">
         <h2 class="text-2xl font-bold text-center mb-8">
           Payment Details
@@ -33,7 +33,7 @@
           </div>
         </div>
 
-        <!-- CARD FORM -->
+        <!-- CARD FORM (for demo feel) -->
         <div class="space-y-4">
           <input 
             v-model="name" 
@@ -62,10 +62,10 @@
           </div>
         </div>
 
-        <button 
+<button 
           @click="payNow"
           :disabled="loading"
-          class="bg-green-600 text-white w-full py-3 rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+          class="bg-green-600 text-white w-full py-3 rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed mt-6"
         >
           {{ loading ? 'Processing...' : 'Pay Now' }}
         </button>
@@ -77,7 +77,7 @@
 
 <script setup>
 import { useRoute, useRouter } from "vue-router"
-import { ref, computed } from "vue"
+import { ref } from "vue"
 import { useToastStore } from '@/stores/toast.js'
 import axios from 'axios'
 
@@ -105,6 +105,21 @@ const formatCardNumber = (e) => {
   cardNumber.value = formatted
 }
 
+const loadRazorpayScript = () => {
+  return new Promise((resolve) => {
+    if (document.getElementById('razorpay-script')) {
+      resolve(true)
+      return
+    }
+    const script = document.createElement('script')
+    script.id = 'razorpay-script'
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js'
+    script.onload = () => resolve(true)
+    script.onerror = () => resolve(false)
+    document.body.appendChild(script)
+  })
+}
+
 const payNow = async () => {
   // Validation
   if (!name.value.trim() || !cardNumber.value.trim() || !expiry.value.trim() || !cvv.value.trim()) {
@@ -118,16 +133,75 @@ const payNow = async () => {
 
   loading.value = true
   try {
-    await axios.post('http://localhost:5000/api/payments', {
-      bookingId: bookingId.value,
+    // 1. Get Razorpay key from backend
+    const keyRes = await axios.get(import.meta.env.VITE_API_URL + '/api/payments/key')
+    const razorpayKey = keyRes.data.key
+
+    // 2. Create Razorpay order
+    const orderRes = await axios.post(import.meta.env.VITE_API_URL + '/api/payments/create-order', {
       amount: totalPrice.value
     }, {
       headers: {
         Authorization: `Bearer ${localStorage.getItem('token')}`
       }
     })
-    toastStore.showToast('Payment successful! Booking confirmed.', 'success')
-    router.push('/myvehicle')
+
+    const { id: order_id, amount, currency } = orderRes.data
+
+    // 3. Load Razorpay script
+    const loaded = await loadRazorpayScript()
+    if (!loaded) {
+      toastStore.showToast('Failed to load payment gateway', 'error')
+      loading.value = false
+      return
+    }
+
+    // 4. Open Razorpay checkout
+    const options = {
+      key: razorpayKey,
+      amount: amount,
+      currency: currency,
+      name: 'Rentify Car Rental',
+      description: `Payment for ${carName.value}`,
+      order_id: order_id,
+      handler: async function (response) {
+        try {
+          // 5. Verify payment on backend
+          const verifyRes = await axios.post(import.meta.env.VITE_API_URL + '/api/payments/verify', {
+            bookingId: bookingId.value,
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature
+          }, {
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem('token')}`
+            }
+          })
+          toastStore.showToast('Payment successful! Booking confirmed.', 'success')
+          router.push('/myvehicle')
+        } catch (err) {
+          console.error('Verify error:', err)
+          toastStore.showToast(err.response?.data?.message || 'Payment verification failed', 'error')
+        }
+      },
+      prefill: {
+        name: name.value,
+        email: 'user@example.com',
+        contact: '9999999999'
+      },
+      theme: {
+        color: '#16a34a'
+      },
+      modal: {
+        ondismiss: function() {
+          loading.value = false
+          toastStore.showToast('Payment cancelled', 'error')
+        }
+      }
+    }
+
+    const rzp = new window.Razorpay(options)
+    rzp.open()
   } catch (error) {
     console.error('Payment error:', error)
     const msg = error.response?.data?.message || 'Payment failed. Please try again.'
@@ -136,5 +210,6 @@ const payNow = async () => {
     loading.value = false
   }
 }
+
 </script>
 

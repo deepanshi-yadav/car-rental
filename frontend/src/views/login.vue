@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-gray-100">
+  <div class="min-h-screen flex items-center justify-center bg-bgray-100">
     <div class="bg-white p-8 rounded-2xl shadow-lg w-full max-w-md">
 
       <h1 class="text-3xl font-bold text-center mb-6">Login</h1>
@@ -28,12 +28,17 @@
           />
         </div>
 
-        <button
+<button
           type="submit"
-          class="w-full bg-black text-white py-2 rounded"
+          class="bg-blue-600 hover:bg-blue-700 text-white w-full py-2 rounded"
         >
           Login
         </button>
+
+        <p class="mt-4 text-center text-sm text-gray-600">
+          Don't have an account?
+          <router-link to="/signup" class="text-blue-600 hover:underline">Sign up</router-link>
+        </p>
 
       </form>
 
@@ -56,19 +61,22 @@ const toastStore = useToastStore()
 
 const handleLogin = async () => {
   try {
-    const res = await axios.post("http://localhost:5000/api/users/login", {
-      email: email.value,
-      password: password.value
+    const cleanEmail = email.value.trim().toLowerCase()
+    const cleanPassword = password.value.trim()
+
+    const res = await axios.post(import.meta.env.VITE_API_URL + "/api/users/login", {
+      email: cleanEmail,
+      password: cleanPassword
     })
 
     authStore.login(res.data.user, res.data.token)
-
     toastStore.showToast("Login successful", "success")
-
     router.push("/vehicles")
   } catch (err) {
-    toastStore.showToast(err.response?.data?.message || "Login failed", "error")
+    const msg = err.response?.data?.message || "Login failed"
+    toastStore.showToast(msg, "error")
     console.log(err)
   }
 }
 </script>
+

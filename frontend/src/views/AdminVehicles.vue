@@ -32,6 +32,7 @@
                   <option value="Hatchback">Hatchback</option>
                   <option value="Motorcycle">Motorcycle</option>
                   <option value="SUV">SUV</option>
+                  <option value="Bike">Bike</option>
                 </select>
               </div>
               <div>
@@ -129,7 +130,7 @@ const form = ref({
 
 const fetchVehicles = async () => {
   try {
-    const res = await fetch('http://localhost:5000/api/admin/vehicles', {
+    const res = await fetch(import.meta.env.VITE_API_URL + '/api/admin/vehicles', {
       headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
     })
     const data = await res.json()
@@ -142,8 +143,8 @@ const fetchVehicles = async () => {
 const saveVehicle = async () => {
   try {
     const url = editingVehicle.value 
-      ? `http://localhost:5000/api/admin/vehicles/${editingVehicle.value._id}`
-      : 'http://localhost:5000/api/admin/vehicles'
+      ? `${import.meta.env.VITE_API_URL}/api/admin/vehicles/${editingVehicle.value._id}`
+      : import.meta.env.VITE_API_URL + '/api/admin/vehicles'
     
     const method = editingVehicle.value ? 'PUT' : 'POST'
     
@@ -180,7 +181,7 @@ const cancelForm = () => {
 const deleteVehicle = async (id) => {
   if (confirm('Delete this vehicle?')) {
     try {
-      await fetch(`http://localhost:5000/api/admin/vehicles/${id}`, {
+      await fetch(`${import.meta.env.VITE_API_URL}/api/admin/vehicles/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       })

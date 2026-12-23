@@ -26,7 +26,7 @@
           </router-link>
 
           <router-link
-            to="/my-vehicles"
+            to="/myvehicle"
             class="bg-white text-blue-600 px-4 py-2 rounded-lg font-semibold"
           >
             My Vehicle

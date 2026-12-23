@@ -86,7 +86,7 @@ toastStore.showToast('Please fill required details', 'error')
   }
 
   try {
-    const res = await axios.post('http://localhost:5000/api/users', {
+    const res = await axios.post(import.meta.env.VITE_API_URL + '/api/users', {
       name: name.value,
       email: email.value,
       phone: phone.value,

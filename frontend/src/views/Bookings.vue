@@ -10,18 +10,35 @@
         <img :src="carImage" class="w-full h-60 object-cover mb-4 rounded" alt="Vehicle" />
         <h2 class="text-2xl font-bold mb-2">{{ carName }}</h2>
         <p class="mb-4">₹{{ carPrice }}/day</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Pickup Date</label>
+            <input v-model="pickupDate" type="date" class="border p-3 rounded-lg w-full" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Pickup Time</label>
+            <input v-model="pickupTime" type="time" class="border p-3 rounded-lg w-full" />
+          </div>
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-          <input v-model="pickupDate" type="date" class="border p-3 rounded-lg w-full" />
-          <input v-model="returnDate" type="date" class="border p-3 rounded-lg w-full" />
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Return Date</label>
+            <input v-model="returnDate" type="date" class="border p-3 rounded-lg w-full" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Return Time</label>
+            <input v-model="returnTime" type="time" class="border p-3 rounded-lg w-full" />
+          </div>
         </div>
         <input v-model="location" placeholder="Pickup Location" class="w-full border p-3 rounded-lg mb-6" />
         <div class="bg-blue-50 p-4 rounded-lg mb-6">
           <p class="font-bold">Rental Days: {{ days }}</p>
           <p class="text-2xl font-bold text-blue-600">Total: ₹{{ totalPrice }}</p>
         </div>
-        <button @click="confirmBooking" class="bg-black text-white w-full py-3 rounded-xl font-bold text-lg">
-          Confirm & Proceed to Payment
-        </button>
+        <button @click="confirmBooking" class="bg-blue-600 hover:bg-blue-700 text-white w-full py-2 rounded">
+  Confirm & proceed to payment
+</button>
+         
       </div>
     </div>
   </div>
@@ -45,7 +62,9 @@ const carPrice = Number(route.query.price) || 0
 const carImage = route.query.image || "https://via.placeholder.com/400x300"
 
 const pickupDate = ref("")
+const pickupTime = ref("")
 const returnDate = ref("")
+const returnTime = ref("")
 const location = ref("")
 
 const days = computed(() => {
@@ -61,29 +80,43 @@ const goToVehicles = () => router.push("/vehicles")
 
 const confirmBooking = async () => {
   if (!authStore.isLoggedIn) {
-toastStore.showToast('Please login first', 'error')
+    toastStore.showToast('Please login first', 'error')
     router.push('/login')
     return
   }
-  if (!pickupDate.value || !returnDate.value || !location.value || days.value <= 0) {
-toastStore.showToast('Fill valid dates/location', 'error')
+  if (!vehicleId) {
+    toastStore.showToast('No vehicle selected. Please browse vehicles first.', 'error')
+    router.push('/vehicles')
     return
   }
+  if (!pickupDate.value || !pickupTime.value || !returnDate.value || !returnTime.value || !location.value || days.value <= 0) {
+    toastStore.showToast('Fill valid dates, times and location', 'error')
+    return
+  }
+
+  const payload = {
+    vehicleId,
+    vehicleImage: carImage,
+    vehicleName: carName,
+    pricePerDay: carPrice,
+    days: days.value,
+    pickupDate: pickupDate.value,
+    pickupTime: pickupTime.value,
+    returnDate: returnDate.value,
+    returnTime: returnTime.value,
+    location: location.value,
+    totalPrice: totalPrice.value
+  }
+  console.log('Sending booking payload:', payload)
+
   try {
-    const res = await axios.post('http://localhost:5000/api/bookings', {
-      vehicleId,
-      carImage: carImage,
-      carName: carName,
-      pricePerDay: carPrice,
-      days: days.value,
-      pickupDate: pickupDate.value,
-      pickupTime: '10:00 AM',
-      returnDate: returnDate.value,
-      returnTime: '6:00 PM',
-      location: location.value,
-      totalPrice: totalPrice.value
+    const res = await axios.post(import.meta.env.VITE_API_URL + '/api/bookings', payload, {
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem('token')}`
+      }
     })
-toastStore.showToast('Booking confirmed!', 'success')
+    console.log('Booking response:', res.data)
+    toastStore.showToast('Booking confirmed!', 'success')
     router.push({
       path: "/payment",
       query: {
@@ -94,8 +127,13 @@ toastStore.showToast('Booking confirmed!', 'success')
       }
     })
   } catch (error) {
-toastStore.showToast(error.response?.data?.message || 'Booking failed', 'error')
+    console.error('Booking error:', error.response?.data || error.message)
+    const msg = error.response?.data?.message || error.response?.data?.error || 'Booking failed'
+    toastStore.showToast(msg, 'error')
+    if (msg === 'Invalid token.' || msg.includes('token')) {
+      authStore.logout()
+      router.push('/login')
+    }
   }
 }
 </script>
-

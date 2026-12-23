@@ -48,31 +48,36 @@
 
 <script setup>
 import { ref, onMounted } from "vue"
+import { useRouter } from "vue-router"
+import { useToastStore } from '@/stores/toast.js'
+import axios from 'axios'
 
 const bookings = ref([])
+const router = useRouter()
+const toastStore = useToastStore()
 
 onMounted(async () => {
   try {
     const token = localStorage.getItem("token")
 
     if (!token) {
-      console.log("No token found")
+      toastStore.showToast("Please login first", "error")
+      router.push("/login")
       return
     }
 
-    const res = await fetch("http://localhost:5000/api/bookings", {
+    const res = await axios.get(import.meta.env.VITE_API_URL + "/api/bookings", {
       headers: {
         Authorization: `Bearer ${token}`
       }
     })
 
-    const data = await res.json()
-    console.log("BOOKINGS:", data)
-
-    bookings.value = data
+    console.log("BOOKINGS:", res.data)
+    bookings.value = res.data
 
   } catch (err) {
     console.log("Error fetching bookings", err)
+    toastStore.showToast("Error loading bookings", "error")
   }
 })
 </script>

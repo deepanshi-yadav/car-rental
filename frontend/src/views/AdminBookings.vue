@@ -69,7 +69,7 @@ const bookings = ref([])
 
 const fetchBookings = async () => {
   try {
-    const res = await fetch('http://localhost:5000/api/admin/bookings', {
+    const res = await fetch(import.meta.env.VITE_API_URL + '/api/admin/bookings', {
       headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
     })
     const data = await res.json()
@@ -81,7 +81,7 @@ const fetchBookings = async () => {
 
 const updateStatus = async (id, status) => {
   try {
-    await fetch(`http://localhost:5000/api/admin/bookings/${id}/status`, {
+    await fetch(`${import.meta.env.VITE_API_URL}/api/admin/bookings/${id}/status`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',

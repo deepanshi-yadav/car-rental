@@ -43,8 +43,10 @@
 
           <!-- Image -->
           <img 
-            :src="vehicle.images?.[0] || 'https://via.placeholder.com/400x300'"
+            :src="vehicle.images?.[0] || 'https://via.placeholder.com/400x300?text=No+Image'"
+            @error="$event.target.src = 'https://via.placeholder.com/400x300?text=' + encodeURIComponent(vehicle.name)"
             class="w-full h-48 object-cover"
+            loading="lazy"
           />
 
           <!-- Details -->
@@ -90,7 +92,7 @@ const router = useRouter()
 // Fetch vehicles
 const fetchVehicles = async () => {
   try {
-    const res = await axios.get("http://localhost:5000/api/vehicles")
+    const res = await axios.get(import.meta.env.VITE_API_URL + "/api/vehicles")
     console.log("VEHICLES:", res.data)
     vehicles.value = res.data
   } catch (err) {
