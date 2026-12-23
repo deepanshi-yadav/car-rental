@@ -1,215 +1,177 @@
+
 <template>
-<div class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+  <div class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
     <div class="container mx-auto px-4 py-20">
+
+      <!-- PAGE HEADING -->
       <div class="text-center mb-16">
         <h1 class="text-5xl md:text-6xl font-bold text-gray-900 mb-6">
           Complete Your Booking
         </h1>
+
         <p class="text-xl text-gray-600 max-w-2xl mx-auto">
-          Secure payment for {{ carName }}
+          Complete your demo payment for {{ carName }}
         </p>
       </div>
 
+      <!-- PAYMENT CARD -->
       <div class="max-w-md mx-auto bg-white rounded-2xl shadow-2xl p-8">
+
         <h2 class="text-2xl font-bold text-center mb-8">
           Payment Details
         </h2>
 
         <!-- BOOKING SUMMARY -->
         <div class="mb-8 p-6 bg-gray-50 rounded-xl">
+
           <div class="flex items-center mb-4">
-            <div class="w-16 h-16 bg-blue-100 rounded-lg flex items-center justify-center mr-4">
+            <div
+              class="w-16 h-16 bg-blue-100 rounded-lg flex items-center justify-center mr-4"
+            >
               <span class="text-2xl">🚗</span>
             </div>
+
             <div>
-              <h3 class="font-bold text-lg">{{ carName }}</h3>
-              <p class="text-gray-600">{{ days }} days</p>
+              <h3 class="font-bold text-lg">
+                {{ carName }}
+              </h3>
+
+              <p class="text-gray-600">
+                {{ days }} days
+              </p>
             </div>
           </div>
+
           <div class="text-right">
             <p class="text-3xl font-bold text-blue-600">
               ₹{{ totalPrice }}
             </p>
           </div>
+
         </div>
 
-        <!-- CARD FORM (for demo feel) -->
-        <div class="space-y-4">
-          <input 
-            v-model="name" 
-            placeholder="Card Holder Name" 
-            class="w-full border border-gray-300 p-4 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
-          />
-          <input 
-            v-model="cardNumber" 
-            placeholder="Card Number" 
-            maxlength="19" 
-            class="w-full border border-gray-300 p-4 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
-            @input="formatCardNumber"
-          />
-          <div class="grid grid-cols-2 gap-4">
-            <input 
-              v-model="expiry" 
-              placeholder="MM/YY" 
-              class="border border-gray-300 p-4 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
-            />
-            <input 
-              v-model="cvv" 
-              type="password" 
-              placeholder="CVV" 
-              class="border border-gray-300 p-4 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
-            />
+        <!-- DEMO PAYMENT INFORMATION -->
+        <div class="p-5 bg-green-50 rounded-xl text-center mb-6">
+
+          <div class="text-4xl text-green-600 mb-3">
+            ✓
           </div>
+
+          <h3 class="font-bold text-green-800 text-lg">
+            Demo Payment Mode
+          </h3>
+
+          <p class="text-sm text-green-700 mt-2">
+            This is a demonstration payment.
+            No real money will be deducted.
+          </p>
+
         </div>
 
-<button 
+        <!-- PAY BUTTON -->
+        <button
           @click="payNow"
           :disabled="loading"
-          class="bg-green-600 text-white w-full py-3 rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed mt-6"
+          class="bg-green-600 hover:bg-green-700 text-white w-full py-4 rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed transition"
         >
-          {{ loading ? 'Processing...' : 'Pay Now' }}
+          {{
+            loading
+              ? 'Processing Payment...'
+              : 'Complete Demo Payment'
+          }}
         </button>
+
+        <p class="text-xs text-gray-500 text-center mt-4">
+          This payment is only for project demonstration.
+        </p>
+
       </div>
     </div>
   </div>
-
 </template>
 
 <script setup>
-import { useRoute, useRouter } from "vue-router"
-import { ref } from "vue"
+import { useRoute, useRouter } from 'vue-router'
+import { ref } from 'vue'
 import { useToastStore } from '@/stores/toast.js'
 import axios from 'axios'
 
 const route = useRoute()
 const router = useRouter()
 const toastStore = useToastStore()
+
 const loading = ref(false)
 
-// Booking data from query params
-const carName = ref(route.query.carName || "")
+// Booking data from query parameters
+const carName = ref(route.query.carName || '')
 const days = ref(Number(route.query.days) || 1)
 const totalPrice = ref(Number(route.query.totalPrice) || 0)
 const bookingId = ref(route.query.bookingId || '')
 
-// Card form - consistent vars
-const name = ref("")
-const cardNumber = ref("")
-const expiry = ref("")
-const cvv = ref("")
-
-const formatCardNumber = (e) => {
-  let value = e.target.value.replace(/\s/g, '').replace(/[^0-9]/gi, '')
-  const formatted = value.match(/.{1,4}/g)?.join(' ') || value
-  e.target.value = formatted
-  cardNumber.value = formatted
-}
-
-const loadRazorpayScript = () => {
-  return new Promise((resolve) => {
-    if (document.getElementById('razorpay-script')) {
-      resolve(true)
-      return
-    }
-    const script = document.createElement('script')
-    script.id = 'razorpay-script'
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js'
-    script.onload = () => resolve(true)
-    script.onerror = () => resolve(false)
-    document.body.appendChild(script)
-  })
-}
-
+// Demo payment
 const payNow = async () => {
-  // Validation
-  if (!name.value.trim() || !cardNumber.value.trim() || !expiry.value.trim() || !cvv.value.trim()) {
-    toastStore.showToast('Please fill all card details', 'error')
+
+  // Check booking ID
+  if (!bookingId.value) {
+    toastStore.showToast(
+      'No booking ID found. Cannot process payment.',
+      'error'
+    )
     return
   }
-  if (!bookingId.value) {
-    toastStore.showToast('No booking ID found. Cannot process payment.', 'error')
+
+  // Check authentication
+  const token = localStorage.getItem('token')
+
+  if (!token) {
+    toastStore.showToast(
+      'Please login first to complete payment.',
+      'error'
+    )
     return
   }
 
   loading.value = true
+
   try {
-    // 1. Get Razorpay key from backend
-    const keyRes = await axios.get(import.meta.env.VITE_API_URL + '/api/payments/key')
-    const razorpayKey = keyRes.data.key
 
-    // 2. Create Razorpay order
-    const orderRes = await axios.post(import.meta.env.VITE_API_URL + '/api/payments/create-order', {
-      amount: totalPrice.value
-    }, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('token')}`
-      }
-    })
-
-    const { id: order_id, amount, currency } = orderRes.data
-
-    // 3. Load Razorpay script
-    const loaded = await loadRazorpayScript()
-    if (!loaded) {
-      toastStore.showToast('Failed to load payment gateway', 'error')
-      loading.value = false
-      return
-    }
-
-    // 4. Open Razorpay checkout
-    const options = {
-      key: razorpayKey,
-      amount: amount,
-      currency: currency,
-      name: 'Rentify Car Rental',
-      description: `Payment for ${carName.value}`,
-      order_id: order_id,
-      handler: async function (response) {
-        try {
-          // 5. Verify payment on backend
-          const verifyRes = await axios.post(import.meta.env.VITE_API_URL + '/api/payments/verify', {
-            bookingId: bookingId.value,
-            razorpay_order_id: response.razorpay_order_id,
-            razorpay_payment_id: response.razorpay_payment_id,
-            razorpay_signature: response.razorpay_signature
-          }, {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem('token')}`
-            }
-          })
-          toastStore.showToast('Payment successful! Booking confirmed.', 'success')
-          router.push('/myvehicle')
-        } catch (err) {
-          console.error('Verify error:', err)
-          toastStore.showToast(err.response?.data?.message || 'Payment verification failed', 'error')
-        }
+    // Process demo payment using existing backend API
+    const response = await axios.post(
+      `${import.meta.env.VITE_API_URL}/api/payments`,
+      {
+        bookingId: bookingId.value,
+        amount: totalPrice.value
       },
-      prefill: {
-        name: name.value,
-        email: 'user@example.com',
-        contact: '9999999999'
-      },
-      theme: {
-        color: '#16a34a'
-      },
-      modal: {
-        ondismiss: function() {
-          loading.value = false
-          toastStore.showToast('Payment cancelled', 'error')
+      {
+        headers: {
+          Authorization: `Bearer ${token}`
         }
       }
-    }
+    )
 
-    const rzp = new window.Razorpay(options)
-    rzp.open()
+    // Payment successful
+    toastStore.showToast(
+      response.data.message || 'Demo payment successful!',
+      'success'
+    )
+
+    // Navigate to bookings
+    router.push('/myvehicle')
+
   } catch (error) {
-    console.error('Payment error:', error)
-    const msg = error.response?.data?.message || 'Payment failed. Please try again.'
-    toastStore.showToast(msg, 'error')
+
+    console.error('Demo payment error:', error)
+
+    const message =
+      error.response?.data?.message ||
+      'Payment failed. Please try again.'
+
+    toastStore.showToast(message, 'error')
+
   } finally {
+
     loading.value = false
+
   }
 }
-
 </script>
-
