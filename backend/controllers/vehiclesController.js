@@ -1,10 +1,18 @@
+
 const Vehicle = require("../models/vehicle.js");
-const Plan = require('../models/plan.js');
+const Plan = require("../models/plan.js");
 
 exports.createVehicle = async (req, res) => {
   try {
-    const vehicle = new Vehicle(req.body);
+    const vehicleData = { ...req.body };
+
+    if (vehicleData.stock === undefined || vehicleData.stock === null) {
+      vehicleData.stock = 10;
+    }
+
+    const vehicle = new Vehicle(vehicleData);
     await vehicle.save();
+
     res.status(201).json(vehicle);
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -13,7 +21,8 @@ exports.createVehicle = async (req, res) => {
 
 exports.getVehicles = async (req, res) => {
   try {
-    const vehicles = await Vehicle.find({ available: true });
+    // Show all vehicles, including out-of-stock vehicles.
+    const vehicles = await Vehicle.find({});
     res.json(vehicles);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -23,13 +32,19 @@ exports.getVehicles = async (req, res) => {
 exports.updateVehicleAvailability = async (req, res) => {
   try {
     const { vehicleId, available } = req.body;
-    const vehicle = await Vehicle.findByIdAndUpdate(vehicleId, { available }, { new: true });
+
+    const vehicle = await Vehicle.findByIdAndUpdate(
+      vehicleId,
+      { available },
+      { new: true }
+    );
+
     if (!vehicle) {
-      return res.status(404).json({ error: 'Vehicle not found' });
+      return res.status(404).json({ error: "Vehicle not found" });
     }
+
     res.json(vehicle);
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
 };
-

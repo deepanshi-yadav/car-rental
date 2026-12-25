@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const BookingSchema = new mongoose.Schema({
@@ -21,9 +22,13 @@ const BookingSchema = new mongoose.Schema({
   returnTime: String,
   location: String,
   totalPrice: Number,
-  status: { type: String, enum: ['pending', 'confirmed', 'paid', 'cancelled'], default: 'pending' },
-  paymentId: String
+  status: {
+    type: String,
+    enum: ['pending', 'confirmed', 'paid', 'cancelled'],
+    default: 'pending'
+  },
+  paymentId: String,
+  razorpayOrderId: String
 }, { timestamps: true });
 
 module.exports = mongoose.model("Booking", BookingSchema);
-

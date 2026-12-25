@@ -7,7 +7,7 @@ const VehicleSchema = new mongoose.Schema({
   description: { type: String },
   images: [{ type: String }],
   available: { type: Boolean, default: true },
-  stock: { type: Number, default: 1 },
+  stock: { type: Number, default: 10 },
   plans: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Plan' }]
 });
 

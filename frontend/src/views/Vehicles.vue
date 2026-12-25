@@ -1,3 +1,4 @@
+
 <template>
   <div class="py-12 bg-gray-50 min-h-screen">
     <div class="container mx-auto px-4">
@@ -13,9 +14,9 @@
       <!-- Search -->
       <div class="mb-8">
         <div class="max-w-md mx-auto">
-          <input 
-            v-model="searchQuery" 
-            type="text" 
+          <input
+            v-model="searchQuery"
+            type="text"
             placeholder="Search vehicles..."
             class="w-full px-6 py-4 border rounded-xl"
           />
@@ -35,14 +36,14 @@
       <!-- Vehicles List -->
       <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
 
-        <div 
-          v-for="vehicle in filteredVehicles" 
+        <div
+          v-for="vehicle in filteredVehicles"
           :key="vehicle._id"
           class="bg-white rounded-2xl shadow-md overflow-hidden"
         >
 
           <!-- Image -->
-          <img 
+          <img
             :src="vehicle.images?.[0] || 'https://via.placeholder.com/400x300?text=No+Image'"
             @error="$event.target.src = 'https://via.placeholder.com/400x300?text=' + encodeURIComponent(vehicle.name)"
             class="w-full h-48 object-cover"
@@ -54,15 +55,35 @@
             <h3 class="text-xl font-bold">{{ vehicle.name }}</h3>
             <p class="text-gray-500 mb-2">{{ vehicle.type }}</p>
 
-            <p class="text-2xl font-bold text-blue-600 mb-4">
+            <p class="text-2xl font-bold text-blue-600 mb-3">
               ₹{{ vehicle.price }}/day
             </p>
 
-            <button 
-              @click="bookVehicle(vehicle)"
-              class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg"
+            <!-- Stock -->
+            <p
+              v-if="getStock(vehicle) > 0"
+              class="text-green-600 font-semibold mb-4"
             >
-              Book Now
+              Available: {{ getStock(vehicle) }}
+            </p>
+
+            <p
+              v-else
+              class="text-red-600 font-bold mb-4"
+            >
+              Out of Stock
+            </p>
+
+            <!-- Booking Button -->
+            <button
+              @click="bookVehicle(vehicle)"
+              :disabled="getStock(vehicle) <= 0"
+              :class="getStock(vehicle) > 0
+                ? 'bg-blue-600 hover:bg-blue-700'
+                : 'bg-gray-400 cursor-not-allowed'"
+              class="w-full text-white py-2 rounded-lg disabled:opacity-80"
+            >
+              {{ getStock(vehicle) > 0 ? 'Book Now' : 'Out of Stock' }}
             </button>
           </div>
 
@@ -89,10 +110,18 @@ const authStore = useAuthStore()
 const toastStore = useToastStore()
 const router = useRouter()
 
+// Get stock safely
+const getStock = (vehicle) => {
+  return Number(vehicle.stock ?? 0)
+}
+
 // Fetch vehicles
 const fetchVehicles = async () => {
   try {
-    const res = await axios.get(import.meta.env.VITE_API_URL + "/api/vehicles")
+    const res = await axios.get(
+      import.meta.env.VITE_API_URL + "/api/vehicles"
+    )
+
     console.log("VEHICLES:", res.data)
     vehicles.value = res.data
   } catch (err) {
@@ -105,7 +134,6 @@ const fetchVehicles = async () => {
 
 // Search filter
 const filteredVehicles = computed(() => {
-  //if (!searchQuery.value) return vehicles.value
   return vehicles.value.filter(v =>
     v.name.toLowerCase().includes(searchQuery.value.toLowerCase())
   )
@@ -113,6 +141,11 @@ const filteredVehicles = computed(() => {
 
 // Booking navigation
 const bookVehicle = (vehicle) => {
+  if (getStock(vehicle) <= 0) {
+    toastStore.showToast("This vehicle is out of stock", "error")
+    return
+  }
+
   if (!authStore.isLoggedIn) {
     toastStore.showToast("Please login first", "error")
     router.push("/login")

@@ -128,6 +128,7 @@
 
         <div class="bg-blue-50 p-4 rounded-lg mb-6">
           <p class="font-bold">Rental Days: {{ days }}</p>
+
           <p class="text-2xl font-bold text-blue-600">
             Total: ₹{{ totalPrice }}
           </p>
@@ -153,6 +154,7 @@ import axios from 'axios'
 
 const route = useRoute()
 const router = useRouter()
+
 const authStore = useAuthStore()
 const toastStore = useToastStore()
 
@@ -165,7 +167,19 @@ const pickupDate = ref("")
 const returnDate = ref("")
 const location = ref("")
 
-// Time selection in AM/PM format
+// Local date in YYYY-MM-DD format
+const getLocalDate = () => {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, "0")
+  const day = String(now.getDate()).padStart(2, "0")
+
+  return `${year}-${month}-${day}`
+}
+
+const today = getLocalDate()
+
+// 12-hour time options
 const hours = Array.from({ length: 12 }, (_, i) =>
   String(i + 1).padStart(2, '0')
 )
@@ -182,40 +196,58 @@ const returnHour = ref("06")
 const returnMinute = ref("00")
 const returnPeriod = ref("PM")
 
-// Convert AM/PM time into 24-hour HH:mm format for backend
+// Convert AM/PM time into 24-hour format
 const convertTo24Hour = (hour, minute, period) => {
   let h = Number(hour)
 
   if (period === "AM") {
     if (h === 12) h = 0
-  } else {
-    if (h !== 12) h += 12
+  } else if (h !== 12) {
+    h += 12
   }
 
   return `${String(h).padStart(2, '0')}:${minute}`
 }
 
 const pickupTime = computed(() =>
-  convertTo24Hour(pickupHour.value, pickupMinute.value, pickupPeriod.value)
+  convertTo24Hour(
+    pickupHour.value,
+    pickupMinute.value,
+    pickupPeriod.value
+  )
 )
 
 const returnTime = computed(() =>
-  convertTo24Hour(returnHour.value, returnMinute.value, returnPeriod.value)
+  convertTo24Hour(
+    returnHour.value,
+    returnMinute.value,
+    returnPeriod.value
+  )
 )
 
+// Calculate rental days
 const days = computed(() => {
   if (!pickupDate.value || !returnDate.value) return 0
 
-  const start = new Date(pickupDate.value)
-  const end = new Date(returnDate.value)
+  const [sy, sm, sd] = pickupDate.value.split("-").map(Number)
+  const [ey, em, ed] = returnDate.value.split("-").map(Number)
 
-  return Math.ceil((end - start) / (1000 * 60 * 60 * 24))
+  const start = Date.UTC(sy, sm - 1, sd)
+  const end = Date.UTC(ey, em - 1, ed)
+
+  return Math.max(
+    1,
+    Math.ceil((end - start) / (1000 * 60 * 60 * 24))
+  )
 })
 
 const totalPrice = computed(() => carPrice * days.value)
 
-const goToVehicles = () => router.push("/vehicles")
+const goToVehicles = () => {
+  router.push("/vehicles")
+}
 
+// Confirm booking
 const confirmBooking = async () => {
   if (!authStore.isLoggedIn) {
     toastStore.showToast('Please login first', 'error')
@@ -232,16 +264,28 @@ const confirmBooking = async () => {
     return
   }
 
+  // Validate dates
   if (
     !pickupDate.value ||
     !returnDate.value ||
-    !location.value ||
-    days.value <= 0
+    pickupDate.value < today ||
+    returnDate.value < pickupDate.value
   ) {
-    toastStore.showToast(
-      'Fill valid dates, times and location',
-      'error'
-    )
+    window.alert("Please select a valid pickup or return date.")
+    return
+  }
+
+  // Same-day return must be later than pickup time
+  if (
+    pickupDate.value === returnDate.value &&
+    returnTime.value <= pickupTime.value
+  ) {
+    window.alert("Please select a valid pickup or return date.")
+    return
+  }
+
+  if (!location.value.trim()) {
+    toastStore.showToast('Please enter pickup location.', 'error')
     return
   }
 
@@ -255,11 +299,9 @@ const confirmBooking = async () => {
     pickupTime: pickupTime.value,
     returnDate: returnDate.value,
     returnTime: returnTime.value,
-    location: location.value,
+    location: location.value.trim(),
     totalPrice: totalPrice.value
   }
-
-  console.log('Sending booking payload:', payload)
 
   try {
     const res = await axios.post(
@@ -271,8 +313,6 @@ const confirmBooking = async () => {
         }
       }
     )
-
-    console.log('Booking response:', res.data)
 
     toastStore.showToast('Booking confirmed!', 'success')
 
@@ -299,7 +339,10 @@ const confirmBooking = async () => {
 
     toastStore.showToast(msg, 'error')
 
-    if (msg === 'Invalid token.' || msg.includes('token')) {
+    if (
+      msg === 'Invalid token.' ||
+      msg.toLowerCase().includes('token')
+    ) {
       authStore.logout()
       router.push('/login')
     }
