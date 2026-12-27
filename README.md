@@ -112,12 +112,9 @@ npm run dev
 
 # Live Demo
 
-- **Frontend:** https://car-rental-gamma-gilt.vercel.app
-- **Backend:** https://rentifycar-backend.onrender.com
+https://car-rental-gamma-gilt.vercel.app
 
 # Author
 
 **Deepanshi Yadav**
-
-GitHub: https://github.com/deepanshi-yadav
 
